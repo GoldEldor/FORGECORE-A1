@@ -110,3 +110,35 @@ The initial A3.1 MAC test and the A3.2 modular retest were both executed success
 ## A6 verification note
 
 These are simulation results reported from EDA Playground, not physical-hardware results. A6.1's source code is not yet archived, so its test result is recorded but not yet independently reproducible from this repository.
+
+
+## A6.4 — Memory Integration
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Tests: 10
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Design snapshot: `verification/a6_memory_integration_snapshot.v`
+- The integrated top-level module connects the memory controller/SRAM and a 4 × 8-bit register bank.
+
+## A6.5 — Final Memory Verification
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Tests: 62
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Testbench: `testbench/a6_memory_final_tb.v`
+- Coverage included writes and reads across all 16 SRAM addresses, overwrite behavior, register writes and retention, and reset checks for all memory addresses and registers.
+
+## A6 verification summary
+
+| Stage | Tests | Errors | Result |
+|---|---:|---:|---|
+| A6.1 Register Bank | 22 | 0 | PASS (source not yet archived) |
+| A6.2 SRAM-Style Memory | 33 | 0 | PASS |
+| A6.3 Read/Write Controller | 5 | 0 | PASS |
+| A6.4 Memory Integration | 10 | 0 | PASS |
+| A6.5 Final Memory Verification | 62 | 0 | PASS |
+| **Reported A6 total** | **132** | **0** | **PASS** |
+
+The A6.1 source remains unavailable in the repository, so its reported result is not yet independently reproducible from the archived source. A6.4/A6.5 results are simulation results, not physical-hardware test results.
