@@ -1,0 +1,102 @@
+{
+  "project": "FORGECORE-A1",
+  "document": "Free Resource Registry",
+  "version": "1.0",
+  "policy": {
+    "payment_card_required": false,
+    "paid_services_enabled": false,
+    "api_keys_or_secrets_in_repository": false,
+    "note": "This file is an inventory only. It does not connect to external services or create accounts."
+  },
+  "resources": [
+    {
+      "id": "eda_playground",
+      "name": "EDA Playground",
+      "category": "hdl_simulator",
+      "use": "Run and verify Verilog/SystemVerilog designs in browser-based simulators.",
+      "access": "Free non-commercial simulator access after sign-in.",
+      "card_required": false,
+      "limitations": [
+        "A free account or Google sign-in is needed to run simulations.",
+        "Commercial simulators may have separate access restrictions."
+      ],
+      "status": "available_for_project_testing",
+      "url": "https://www.edaplayground.com/"
+    },
+    {
+      "id": "verilator",
+      "name": "Verilator",
+      "category": "local_hdl_simulator",
+      "use": "Compile and simulate Verilog/SystemVerilog designs on a computer or compatible hosted environment.",
+      "access": "Open-source software.",
+      "card_required": false,
+      "limitations": [
+        "Uses the CPU and memory of the environment where it is installed.",
+        "Installation and command-line use are required."
+      ],
+      "status": "available_as_software",
+      "url": "https://www.veripool.org/verilator/"
+    },
+    {
+      "id": "wokwi",
+      "name": "Wokwi Community",
+      "category": "microcontroller_simulator",
+      "use": "Experiment with simulated microcontrollers and embedded circuits.",
+      "access": "Free Community plan for open-source projects.",
+      "card_required": false,
+      "limitations": [
+        "Simulates hardware; it does not provide a physical microcontroller.",
+        "Free-plan projects are public."
+      ],
+      "status": "available_for_learning",
+      "url": "https://wokwi.com/pricing"
+    },
+    {
+      "id": "google_colab_free",
+      "name": "Google Colab Free",
+      "category": "hosted_python_compute",
+      "use": "Run Python experiments and selected AI/ML workloads.",
+      "access": "Free tier.",
+      "card_required": false,
+      "limitations": [
+        "GPU and TPU access is not guaranteed.",
+        "Hardware availability and usage limits vary.",
+        "Sessions can end and should not be treated as reserved compute time."
+      ],
+      "status": "available_with_variable_capacity",
+      "url": "https://research.google.com/colaboratory/faq.html"
+    },
+    {
+      "id": "tiny_tapeout_learning",
+      "name": "Tiny Tapeout learning resources",
+      "category": "chip_design_education",
+      "use": "Learn digital chip design and prepare small experimental designs.",
+      "access": "Learning materials and design workflow resources.",
+      "card_required": false,
+      "limitations": [
+        "Manufacturing and ordering a physical chip are not free by default.",
+        "Not a general-purpose cloud processor."
+      ],
+      "status": "learning_only_not_free_hardware",
+      "url": "https://tinytapeout.com/"
+    }
+  ],
+  "excluded_resources": [
+    {
+      "id": "sambanova_cloud",
+      "reason": "Current plan page asks users to add a payment method and purchase credits before API requests."
+    },
+    {
+      "id": "groqcloud",
+      "reason": "The current cloud-services agreement requires users to be at least 18 years old."
+    },
+    {
+      "id": "paid_cloud_gpu_rentals",
+      "reason": "Excluded because the project policy is no payment card and no paid services."
+    },
+    {
+      "id": "physical_chip_manufacturing",
+      "reason": "Manufacturing and hardware purchases are not part of the free-resource pool."
+    }
+  ]
+}
