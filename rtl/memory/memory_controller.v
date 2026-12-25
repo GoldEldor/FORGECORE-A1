@@ -1,34 +1,7 @@
 `timescale 1ns/1ps
 
-// 16 x 8-bit SRAM
-module sram_16x8 (
-    input clk,
-    input reset,
-    input write_enable,
-    input [3:0] address,
-    input [7:0] data_in,
-    output [7:0] data_out
-);
-
-    reg [7:0] memory [0:15];
-    integer i;
-
-    always @(posedge clk) begin
-        if (reset) begin
-            for (i = 0; i < 16; i = i + 1)
-                memory[i] <= 8'b0;
-        end
-        else if (write_enable) begin
-            memory[address] <= data_in;
-        end
-    end
-
-    assign data_out = memory[address];
-
-endmodule
-
-
-// Memory Read/Write Controller
+// Memory Read/Write Controller.
+// Uses the sram_16x8 module defined in sram_16x8.v.
 module memory_controller (
     input clk,
     input reset,
@@ -80,7 +53,6 @@ module memory_controller (
         end
         else begin
             case (state)
-
                 IDLE: begin
                     if (request) begin
                         saved_write <= write_request;
@@ -102,7 +74,6 @@ module memory_controller (
                 end
 
                 default: state <= IDLE;
-
             endcase
         end
     end
