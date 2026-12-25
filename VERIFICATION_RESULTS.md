@@ -35,14 +35,27 @@ The testbench exhaustively checked all combinations of two 4-bit inputs (`A`, `B
 
 The testbench checked all 256 combinations of two 4-bit unsigned inputs.
 
-## A3.1 — 4-bit Multiply-Accumulate (MAC)
+## A3.1 — 4-bit Multiply-Accumulate (Initial Version)
 
 - Simulator: Icarus Verilog 12.0 (EDA Playground)
 - Compile options: `-Wall -g2012`
 - Test cases: 1,024
 - Passed: 1,024
 - Failed: 0
-- Result: **PASS**
+- Result: **PASS — preliminary implementation**
+
+This version expressed multiplication directly inside the MAC module. It was successfully tested before the modular revision.
+
+## A3.2 — 4-bit Multiply-Accumulate (Modular Version)
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Compile options: `-Wall -g2012`
+- Test cases: 1,024
+- Passed: 1,024
+- Failed: 0
+- Result: **PASS — verified**
+
+This is the modular MAC implementation. It instantiates the separately verified A2.1 `multiplier_4bit` module and adds the accumulator to its product.
 
 The testbench checked all 256 combinations of `A` and `B` with four accumulator values: 0, 1, 100, and 255. The 8-bit result uses modulo-256 wraparound when the sum exceeds 255.
 
@@ -53,12 +66,14 @@ The testbench checked all 256 combinations of `A` and `B` with four accumulator 
 | Full Adder (A1.1) | 8 | 0 | PASS |
 | 4-bit Ripple-Carry Adder (A1.2) | 512 | 0 | PASS |
 | 4-bit Unsigned Multiplier (A2.1) | 256 | 0 | PASS |
-| 4-bit MAC (A3.1) | 1,024 | 0 | PASS |
-| **Total** | **1,800** | **0** | **PASS** |
+| 4-bit MAC (A3.2 modular) | 1,024 | 0 | PASS |
+| **Final component total** | **1,800** | **0** | **PASS** |
+
+The initial A3.1 MAC test and the A3.2 modular retest were both executed successfully. Including both MAC runs, the cumulative number of test executions recorded is 2,824; the final component summary above counts the verified final implementation once.
 
 ## Notes
 
 - These results were observed in EDA Playground simulation output on 2026-12-25.
 - These are simulation results, not physical-hardware test results.
-- A3.1 currently expresses the multiplication inside the MAC module. A later modular revision can instantiate the separately verified multiplier module.
-- The next planned stage is A4 — Systolic Array, after the A3 modular design decision is completed.
+- A3.2 is the current MAC implementation and reuses the A2.1 multiplier module.
+- The next planned stage is A4 — Systolic Array.
