@@ -77,3 +77,36 @@ The initial A3.1 MAC test and the A3.2 modular retest were both executed success
 - These are simulation results, not physical-hardware test results.
 - A3.2 is the current MAC implementation and reuses the A2.1 multiplier module.
 - The next planned stage is A4 — Systolic Array.
+
+
+## A6.1 — Register Bank
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Tests: 22
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Source files: Not yet archived in this repository; the exact tested design and testbench need to be recovered before this stage can be reproduced from GitHub.
+
+## A6.2 — SRAM-Style Memory
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Tests: 33
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Design: `rtl/memory/sram_16x8.v`
+- Testbench: `testbench/sram_16x8_tb.v`
+- Configuration: 16 locations × 8 bits; synchronous writes and asynchronous reads.
+
+## A6.3 — Read/Write Controller
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Tests: 5
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Design: `rtl/memory/memory_controller.v`
+- Testbench: `testbench/memory_controller_tb.v`
+- The controller captures a request, performs a memory access, and signals completion.
+
+## A6 verification note
+
+These are simulation results reported from EDA Playground, not physical-hardware results. A6.1's source code is not yet archived, so its test result is recorded but not yet independently reproducible from this repository.
