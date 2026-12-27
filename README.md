@@ -11,7 +11,7 @@ The project focuses on designing and testing digital hardware components, starti
 - Explore custom hardware for AI acceleration.
 - Design arithmetic units using Verilog.
 - Develop Multiply-Accumulate (MAC) processing.
-- Explore systolic array architecture.
+- Explore 2×2 processing-grid and future systolic-array architectures.
 - Test and improve designs through simulation.
 - Make the project freely accessible to everyone.
 
@@ -23,7 +23,7 @@ The development roadmap includes:
 2. 4-bit Adder
 3. Multiplier
 4. Multiply-Accumulate (MAC) Unit
-5. 2×2 Systolic Array
+5. 2×2 Processing Grid (current integration); sustained streaming systolic array remains future work
 6. Verification and simulation
 
 These are development goals, not claims that every component is already implemented.
@@ -38,7 +38,9 @@ These are development goals, not claims that every component is already implemen
 
 FORGECORE-A1 is an experimental project under development.
 
-The aim is to progress from small, verified circuits towards a larger AI accelerator architecture.
+The current integrated design contains four arithmetic processing elements arranged as a 2×2 processing grid, with separate compute-control and memory-control interfaces. It is an experimental simulation design, not a physical chip.
+
+A sustained streaming systolic array, automatic compute-to-memory transfer, and physical hardware implementation remain future development work. See `VERIFICATION_RESULTS.md` for stage-by-stage results and known archive limitations.
 
 ## 🌍 Open Development
 
