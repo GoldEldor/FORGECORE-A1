@@ -216,3 +216,20 @@ The A6.1 source remains unavailable in the repository, so its reported result is
 | **A7 total across separate testbench runs** | **126** | **0** | **PASS** |
 
 The 126 figure is the sum of checks from five separate stage-specific simulation runs; it is not a count of unique end-to-end assertions. All A7 results are simulation results, not physical-hardware test results.
+
+## A8.1 — Expanded System Verification
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Compile options: `-Wall -g2012`
+- Tests: 4,128
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Design: `rtl/integration/forgecore_full_system.v`
+- Coverage:
+  - Exhaustive addition across all 256 pairs of 4-bit inputs, checking four processing-element results and four carry outputs per pair (2,048 checks).
+  - Exhaustive multiplication across all 256 pairs, checking four processing-element results per pair (1,024 checks).
+  - Exhaustive MAC across all 256 pairs with four accumulator values, checking four processing-element results per pair (1,024 checks).
+  - SRAM write/read coverage across all 16 addresses and reset verification (32 checks).
+- The user supplied the successful EDA Playground output on 2026-12-27: 4,128 tests, 0 errors, and `ALL TESTS PASSED`. Simulation finished at 24,525,000 (1ps).
+- This is a simulation result, not a physical-hardware test result.
+- **Archive note:** The exact A8.1 testbench source still needs to be added to `testbench/`. The result is recorded here from the user's run; the source has not been reconstructed or substituted.
