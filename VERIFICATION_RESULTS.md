@@ -155,3 +155,17 @@ The A6.1 source remains unavailable in the repository, so its reported result is
 - Coverage: addition (including carry cases), multiplication, multiply-accumulate, and invalid operation handling.
 - The A7.1 integration file is a self-contained simulation version that includes its arithmetic submodules. It is not a byte-for-byte copy of the separately archived A1–A3 module implementations.
 - These results are simulation results, not physical-hardware test results.
+
+
+## A7.3 — Control Unit Integration
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Compile options: `-Wall -g2012`
+- Tests: 34
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Design: `rtl/integration/forgecore_controlled_system.v`
+- Testbench: `testbench/a7_control_integration_tb.v`
+- Coverage: controller reset checks; controlled 2×2 multiplication, addition (including carry), multiply-accumulate, and invalid-operation handling.
+- The user supplied the successful EDA Playground output on 2026-12-27. The output included a non-fatal inherited-timescale warning; simulation completed with 34 tests and 0 errors.
+- This is a simulation result, not a physical-hardware test result.
