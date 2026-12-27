@@ -169,3 +169,50 @@ The A6.1 source remains unavailable in the repository, so its reported result is
 - Coverage: controller reset checks; controlled 2×2 multiplication, addition (including carry), multiply-accumulate, and invalid-operation handling.
 - The user supplied the successful EDA Playground output on 2026-12-27. The output included a non-fatal inherited-timescale warning; simulation completed with 34 tests and 0 errors.
 - This is a simulation result, not a physical-hardware test result.
+
+
+## A7.2 — Processing Array Integration
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Tests: 32
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Coverage: 2×2 processing array addition, multiplication, MAC, and invalid-operation cases.
+- Note: The A7.2 source was not archived as a separate file. The later A7.4 full-system RTL includes a 2×2 processing array implementation; it is an integration reconstruction, not a claim of byte-for-byte recovery of the earlier A7.2 source.
+
+## A7.4 — Full System Integration
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Compile options: `-Wall -g2012`
+- Tests: 12
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Design: `rtl/integration/forgecore_full_system.v`
+- Coverage: initial reset, 2×2 multiplication, storing processor results in SRAM, SRAM readback, memory overwrite, and memory reset.
+- The user supplied the successful EDA Playground output on 2026-12-27.
+
+## A7.5 — Final ForgeCore Verification
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Compile options: `-Wall -g2012`
+- Tests: 35
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Design: `rtl/integration/forgecore_full_system.v`
+- Testbench: `testbench/a7_final_verification_tb.v`
+- Coverage: addition and carry, multiplication, MAC, invalid operation, input capture, busy-start handling, output stability, memory write/read interaction, and final reset.
+- The first A7.5 run found an incorrect expected carry value in the testbench. The expected carry for 15 + 8 was corrected from 0 to 1. The subsequent user-reported run passed all 35 checks with 0 errors.
+- The output included a non-fatal inherited-timescale warning. This is a simulation result, not a physical-hardware test result.
+
+## A7 verification summary
+
+| Stage | Tests | Errors | Result |
+|---|---:|---:|---|
+| A7.1 Arithmetic Core | 13 | 0 | PASS |
+| A7.2 Processing Array | 32 | 0 | PASS (source not separately archived) |
+| A7.3 Control Integration | 34 | 0 | PASS |
+| A7.4 Full System Integration | 12 | 0 | PASS |
+| A7.5 Final Verification | 35 | 0 | PASS |
+| **A7 total across separate testbench runs** | **126** | **0** | **PASS** |
+
+The 126 figure is the sum of checks from five separate stage-specific simulation runs; it is not a count of unique end-to-end assertions. All A7 results are simulation results, not physical-hardware test results.
