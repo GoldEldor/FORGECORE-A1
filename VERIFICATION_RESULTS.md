@@ -142,3 +142,16 @@ These are simulation results reported from EDA Playground, not physical-hardware
 | **Reported A6 total** | **132** | **0** | **PASS** |
 
 The A6.1 source remains unavailable in the repository, so its reported result is not yet independently reproducible from the archived source. A6.4/A6.5 results are simulation results, not physical-hardware test results.
+
+## A7.1 — Arithmetic Processing Core
+
+- Simulator: Icarus Verilog 12.0 (EDA Playground)
+- Compile options: `-Wall -g2012`
+- Tests: 13
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Design: `rtl/arithmetic/forgecore_arithmetic_core.v`
+- Testbench: `testbench/a7_arithmetic_core_tb.v`
+- Coverage: addition (including carry cases), multiplication, multiply-accumulate, and invalid operation handling.
+- The A7.1 integration file is a self-contained simulation version that includes its arithmetic submodules. It is not a byte-for-byte copy of the separately archived A1–A3 module implementations.
+- These results are simulation results, not physical-hardware test results.
