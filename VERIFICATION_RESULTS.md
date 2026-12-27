@@ -232,4 +232,43 @@ The 126 figure is the sum of checks from five separate stage-specific simulation
   - SRAM write/read coverage across all 16 addresses and reset verification (32 checks).
 - The user supplied the successful EDA Playground output on 2026-12-27: 4,128 tests, 0 errors, and `ALL TESTS PASSED`. Simulation finished at 24,525,000 (1ps).
 - This is a simulation result, not a physical-hardware test result.
-- **Archive note:** The exact A8.1 testbench source still needs to be added to `testbench/`. The result is recorded here from the user's run; the source has not been reconstructed or substituted.
+- **Archive:** The exact A8.1 testbench supplied by the user is archived at `testbench/a8_expanded_verification_tb.v`. It instantiates `forgecore_full_system` from `rtl/integration/forgecore_full_system.v`.
+- **Reproducibility note:** The user-reported EDA Playground run passed. The archived source was checked against the user's pasted testbench, but this review did not rerun the simulation.
+
+
+## A8.2 — Final Verification Review
+
+- Review date: 2026-12-27.
+- Scope: repository archive consistency, top-level integration source, A8.1 testbench, and verification documentation.
+- Review outcome: **DOCUMENTATION UPDATES REQUIRED; no RTL changes made.**
+
+### Confirmed archive contents
+
+- A8.1 testbench: `testbench/a8_expanded_verification_tb.v`.
+- Full-system integration design: `rtl/integration/forgecore_full_system.v`.
+- Arithmetic source files are present under `rtl/arithmetic/`.
+- SRAM and memory-controller source files are present under `rtl/memory/`.
+- A6 integration snapshot: `verification/a6_memory_integration_snapshot.v`.
+
+### Architecture description and limitation
+
+The archived A7/A8 full-system RTL contains four arithmetic processing elements connected as a combinational 2×2 processing grid, with a controller that captures inputs and registers results. It is not yet a sustained, streaming systolic array with independently advancing data streams. The phrase “systolic array” in project goals should therefore be understood as an architectural exploration/roadmap item, not a claim that streaming systolic operation has been implemented and verified.
+
+The compute controller and memory controller are separate interfaces. A7.4/A7.5 demonstrated memory transactions through the memory interface, but did not demonstrate automatic processor-result DMA or an integrated compute-to-memory transfer engine.
+
+### Historical source archive gaps
+
+- A4 standalone processing-element and 2×2 systolic-array source/testbench files were not found in the repository during this review. Earlier A4 pass results remain user-reported historical simulation results; the original source cannot currently be reproduced from this repository.
+- A6.1 register-bank standalone source/testbench files were not found. The register bank appears inside the A6 integration snapshot, but that snapshot is not a substitute for the exact standalone A6.1 source and testbench.
+- A7.2 standalone processing-array source was not separately archived. The later full-system RTL contains a 2×2 processing grid, but should not be represented as byte-for-byte recovery of the earlier A7.2 source.
+- These gaps are recorded transparently. No missing historical source has been invented or silently reconstructed as the original.
+
+### Verification evidence and boundaries
+
+A8.1 has 4,128 checks and zero errors in the EDA Playground output supplied by the user. The checks cover exhaustive 4-bit input pairs for addition, multiplication, and MAC across the four processing elements, plus SRAM readback and reset checks. This is simulation evidence only; it does not establish physical silicon operation, timing closure, power consumption, or hardware performance.
+
+The A8.1 testbench source was archived after the user supplied the exact text. The archived file was checked against that supplied text. This A8.2 documentation review did not rerun the testbench.
+
+### A8.2 conclusion
+
+A8.1's reported simulation result and its exact supplied testbench are now documented and archived. The main remaining review limitations are the historical A4/A6.1/A7.2 source gaps and the distinction between the current 2×2 processing grid and a true sustained streaming systolic array. No RTL was modified during A8.2.
