@@ -46,6 +46,10 @@ The project aims to be accessible to people regardless of their financial situat
 
 Contributions, suggestions, testing, and educational use are welcome.
 
+## 📖 Usage
+
+This project can be recreated by anyone and improved.
+
 ## 📜 License
 
-The project intends to use the MIT License. Check the repository's `LICENSE` file for the actual licensing terms.
+The project is licensed under the MIT License. See the repository's `LICENSE` file for the licensing terms.
