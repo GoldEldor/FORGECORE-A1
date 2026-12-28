@@ -310,3 +310,36 @@ A8.1's reported simulation result and its exact supplied testbench are now docum
 - **Source limitation:** The exact historical testbench source was not available during this archive update. A reconstructed testbench had been discussed, so the repository does not claim to contain the exact original testbench.
 - Full record: `verification/a4_four_case_matrix_verification.md`.
 
+
+
+## V3 — Final Acceptance Testbench Simulation
+
+- Date: 2026-12-28
+- Testbench: `testbench/forgecore_final_acceptance_v3_tb.sv`
+- RTL: `rtl/systolic/forgecore_systolic_array_2x2.v`
+- Simulator: Icarus Verilog 12.0, compiled with `-g2012 -Wall`.
+- Execution: GitHub Actions workflow `.github/workflows/forgecore-v3-simulation.yml`.
+- Workflow run: [Run #1](https://github.com/GoldEldor/FORGECORE-A1/actions/runs/52393413753).
+- Overall result: **PASS** — compile, all six positive modes, and both expected-failure tests completed successfully.
+
+### Positive-mode results
+
+| Mode | Coverage | Cycles | Checks | Errors |
+|---:|---|---:|---:|---:|
+| 0 | Clear recovery | 9 | 21 | 0 |
+| 1 | Reset recovery | 9 | 21 | 0 |
+| 2 | Two-tile zero-bubble stream | 10 | 18 | 0 |
+| 3 | Zero-to-maximum boundary sweep | 10 | 21 | 0 |
+| 4 | Asymmetric/half-valid handshake cases | 10 | 15 | 0 |
+| 5 | PRNG zero-bubble stream, 16 tiles, seed 12345 | 52 | 115 | 0 |
+
+All positive modes ran with `+FULL_WHITEBOX=1`.
+
+### Negative-test results
+
+- `+MODE=0 +FAULT_CLEAR=1`: correctly failed after detecting the retained accumulator value and incorrect output.
+- `+MODE=2 +WRONG_GOLDEN=1`: correctly failed after detecting the deliberately incorrect c11 expected value.
+
+### Evidence boundary and limitations
+
+This is an independently executed RTL simulation in GitHub Actions, not physical-hardware verification. Mode 4 checks half-valid input cases; its current implementation does not exhaustively test every possible simultaneous valid/last mismatch pattern. Mode 5 was exercised with 16 tiles and one deterministic seed; this is not exhaustive PRNG coverage. The V2.1 acceptance testbench remains archived separately and was not modified by this V3 run.
