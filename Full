@@ -475,4 +475,157 @@ module forgecore_final_acceptance_tb;
                 check_pe_fwd_state("PE11",
                                    DUT.PE11.a_out, 4'd15, DUT.PE11.a_valid_out, 1'b1, DUT.PE11.a_last_out, 1'b1,
                                    DUT.PE11.b_out, 4'd15, DUT.PE11.b_valid_out, 1'b1, DUT.PE11.b_last_out, 1'b1);
-  
+            end
+        end
+    endtask
+
+    task run_asymmetric_handshake_torture;
+        reg [15:0] e00, e01, e10, e11;
+        begin
+            $display("MODE 4: ASYMMETRIC HANDSHAKE TORTURE (VALID/LAST MISMATCH)");
+
+            // Half-valid: only a_row0_valid=1, b_col0_valid=0 -> must NOT accumulate
+            @(negedge clk);
+            drive_idle();
+            a_row0 = 4'd9; a_row0_valid = 1'b1; a_row0_last = 1'b1;
+            check_step(4'b0000, 16'd0, 16'd0, 16'd0, 16'd0);
+            check_pe_acc("PE00", DUT.PE00.accumulator, 16'd0);
+
+            // Half-valid: only b_col0_valid=1, a_row0_valid=0 -> must NOT accumulate
+            @(negedge clk);
+            drive_idle();
+            b_col0 = 4'd6; b_col0_valid = 1'b1; b_col0_last = 1'b1;
+            check_step(4'b0000, 16'd0, 16'd0, 16'd0, 16'd0);
+            check_pe_acc("PE00", DUT.PE00.accumulator, 16'd0);
+
+            // Drain cleanly and run one full matrix to confirm array integrity
+            @(negedge clk);
+            drive_idle();
+            check_step(4'b0000, 16'd0, 16'd0, 16'd0, 16'd0);
+
+            golden_2x2(4'd2,4'd3,4'd1,4'd4, 4'd5,4'd2,4'd6,4'd7, e00,e01,e10,e11);
+            drive_matrix_wavefront(4'd2,4'd3,4'd1,4'd4, 4'd5,4'd2,4'd6,4'd7,
+                                   e00,e01,e10,e11, 1'b0, 4'd0,4'd0);
+        end
+    endtask
+
+    task run_prng_stress_stream;
+        integer t;
+        reg [3:0]  ca00, ca01, ca10, ca11, cb00, cb01, cb10, cb11;
+        reg [3:0]  na00, na01, na10, na11, nb00, nb01, nb10, nb11;
+        reg [15:0] e00, e01, e10, e11;
+        reg        has_next;
+        begin
+            $display("MODE 5: PRNG ZERO-BUBBLE STRESS (TILES=%0d SEED=0x%08h)", NUM_TILES, SEED);
+
+            ca00 = $random(SEED) & 4'hF; ca01 = $random(SEED) & 4'hF;
+            ca10 = $random(SEED) & 4'hF; ca11 = $random(SEED) & 4'hF;
+            cb00 = $random(SEED) & 4'hF; cb01 = $random(SEED) & 4'hF;
+            cb10 = $random(SEED) & 4'hF; cb11 = $random(SEED) & 4'hF;
+
+            ACTIVE_STREAM = 1;
+            for (t = 0; t < NUM_TILES; t = t + 1) begin
+                has_next = (t < (NUM_TILES - 1));
+                if (has_next) begin
+                    na00 = $random(SEED) & 4'hF; na01 = $random(SEED) & 4'hF;
+                    na10 = $random(SEED) & 4'hF; na11 = $random(SEED) & 4'hF;
+                    nb00 = $random(SEED) & 4'hF; nb01 = $random(SEED) & 4'hF;
+                    nb10 = $random(SEED) & 4'hF; nb11 = $random(SEED) & 4'hF;
+                end else begin
+                    na00 = 4'd0; nb00 = 4'd0;
+                end
+
+                golden_2x2(ca00,ca01,ca10,ca11, cb00,cb01,cb10,cb11, e00,e01,e10,e11);
+                if (WRONG_GOLDEN && !has_next) e11 = e11 + 16'd1;
+
+                if (t == 0) begin
+                    drive_matrix_wavefront(ca00,ca01,ca10,ca11, cb00,cb01,cb10,cb11,
+                                           e00,e01,e10,e11, has_next, na00, nb00);
+                end else begin
+                    finish_chained_matrix(ca00,ca01,ca10,ca11, cb00,cb01,cb10,cb11,
+                                          e00,e01,e10,e11, has_next, na00, nb00);
+                end
+
+                ca00 = na00; ca01 = na01; ca10 = na10; ca11 = na11;
+                cb00 = nb00; cb01 = nb01; cb10 = nb10; cb11 = nb11;
+            end
+            ACTIVE_STREAM = 0;
+        end
+    endtask
+
+    // -------------------------------------------------------------------------
+    // Main entry point
+    // -------------------------------------------------------------------------
+    initial begin
+        errors        = 0;
+        checks        = 0;
+        cycles        = 0;
+        tiles_done    = 0;
+        MODE          = 0;
+        FAULT_CLEAR   = 0;
+        WRONG_GOLDEN  = 0;
+        FULL_WHITEBOX = 0;
+        VCD_ENABLE    = 0;
+        NUM_TILES     = 16;
+        SEED          = 32'hF046E001;
+        ACTIVE_STREAM = 0;
+
+        if (!$value$plusargs("MODE=%d", MODE))                  MODE          = 0;
+        if (!$value$plusargs("FAULT_CLEAR=%d", FAULT_CLEAR))    FAULT_CLEAR   = 0;
+        if (!$value$plusargs("WRONG_GOLDEN=%d", WRONG_GOLDEN))  WRONG_GOLDEN  = 0;
+        if (!$value$plusargs("FULL_WHITEBOX=%d", FULL_WHITEBOX)) FULL_WHITEBOX = 0;
+        if (!$value$plusargs("VCD=%d", VCD_ENABLE))             VCD_ENABLE    = 0;
+        if (!$value$plusargs("TILES=%d", NUM_TILES))            NUM_TILES     = 16;
+        if (!$value$plusargs("SEED=%d", SEED))                  SEED          = 32'hF046E001;
+
+        MAX_CYCLES = (NUM_TILES * 6) + 128;
+
+        if (VCD_ENABLE) begin
+            $dumpfile("forgecore_acceptance_v3.vcd");
+            $dumpvars(0, forgecore_final_acceptance_tb);
+        end
+
+        clk   = 1'b0;
+        rst   = 1'b1;
+        clear = 1'b0;
+        drive_idle();
+
+        $display("FORGECORE-A1 FINAL ACCEPTANCE V3");
+        $display("MODE=%0d FAULT_CLEAR=%0d WRONG_GOLDEN=%0d FULL_WHITEBOX=%0d VCD=%0d TILES=%0d",
+                 MODE, FAULT_CLEAR, WRONG_GOLDEN, FULL_WHITEBOX, VCD_ENABLE, NUM_TILES);
+
+        repeat (2) @(posedge clk);
+        cycles = cycles + 2;
+        check_all_outputs_zero("Initial reset");
+
+        @(negedge clk);
+        rst = 1'b0;
+
+        case (MODE)
+            0: run_flush_recovery(1'b0);
+            1: run_flush_recovery(1'b1);
+            2: run_zero_bubble_streaming();
+            3: run_boundary_sweep();
+            4: run_asymmetric_handshake_torture();
+            5: run_prng_stress_stream();
+            default: begin
+                $display("ERROR [@%0t]: Unknown MODE=%0d", $time, MODE);
+                errors = errors + 1;
+            end
+        endcase
+
+        $display("");
+        $display("========================================");
+        $display("FORGECORE-A1 FINAL ACCEPTANCE V3 REPORT");
+        $display("========================================");
+        $display("Mode: %0d | Tiles: %0d | Cycles: %0d | Checks: %0d | Errors: %0d",
+                 MODE, tiles_done, cycles, checks, errors);
+
+        if (errors != 0)
+            $fatal(1, "FORGECORE-A1 FINAL ACCEPTANCE V3 FAILED (%0d errors)", errors);
+
+        $display("FORGECORE-A1 FINAL ACCEPTANCE V3 PASSED");
+        $finish;
+    end
+
+endmodule
