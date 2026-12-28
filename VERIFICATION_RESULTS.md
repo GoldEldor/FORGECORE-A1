@@ -272,3 +272,21 @@ The A8.1 testbench source was archived after the user supplied the exact text. T
 ### A8.2 conclusion
 
 A8.1's reported simulation result and its exact supplied testbench are now documented and archived. The main remaining review limitations are the historical A4/A6.1/A7.2 source gaps and the distinction between the current 2×2 processing grid and a true sustained streaming systolic array. No RTL was modified during A8.2.
+
+
+## A4.3 — 2×2 Systolic Array Reset Recovery
+
+- Test ID: `FORGECORE-A1_RESET_RECOVERY_VERIFICATION_V2`
+- Date: 2026-12-28
+- Simulator: Icarus Verilog (EDA Playground)
+- Compile options: `-Wall -g2012`
+- Testbench: `testbench/a4_reset_recovery_tb.v`
+- RTL: `rtl/systolic/forgecore_systolic_array_2x2.v`
+- Result: **PASS — user-reported simulation output**
+- Errors: **0**
+- Coverage: initial reset checks, first matrix operation, reset between matrix operations, and a second matrix operation after reset.
+- Matrix 1: A = [[1, 2], [3, 4]], B = [[5, 6], [7, 8]], expected C = [[19, 22], [43, 50]].
+- Matrix 2: A = [[2, 9], [7, 3]], B = [[4, 11], [6, 5]], expected C = [[62, 67], [46, 92]].
+- The user supplied the EDA Playground output on 2026-12-28 at 10:26:16 UTC. It reported `Errors: 0` and `RESET RECOVERY TEST PASSED`.
+- **Evidence boundary:** This is a user-reported simulation result, not an independent rerun or physical-hardware test. The archived RTL and testbench are the supplied versions used for this run.
+- Full captured output: `verification/a4_reset_recovery_verification.md`.
