@@ -32,7 +32,7 @@ The following are **user-reported RTL simulation results**. They have not been i
 | V2 MODE 2: zero-bubble chained matrices | V2 rerun not yet recorded | **PENDING** |
 | V2 MODE 3: chained zero and all-15 boundary matrices | V2 rerun not yet recorded | **PENDING** |
 
-A prior back-to-back pass with an idle clock cycle must not be described as proof of zero-bubble streaming. V2 MODE 2 is the dedicated zero-bubble test and remains pending until its own output is recorded.
+A prior back-to-back pass with an idle clock cycle must not be described as proof of zero-bubble streaming. V2 MODE 2 is the dedicated zero-bubble test and remains pending until its own output is recorded. MODE 2 deliberately does not drain the pipeline before checking state: PE11 retains the final second-matrix forwarding values at the end of beat 7, so a clean-zero assertion there would be incorrect.
 
 ## Acceptance harness
 
@@ -46,7 +46,7 @@ V2 is a single-root, plusarg-driven testbench with these modes:
 | `+MODE=3` | Zero matrix chained into maximum 4-bit matrix |
 | `+FAULT_CLEAR=1` | Deliberately withhold clear in MODE 0 |
 | `+WRONG_GOLDEN=1` | Deliberately corrupt expected c11 |
-| `+FULL_WHITEBOX=1` | Check forwarding registers across all four PEs after recovery/drain |
+| `+FULL_WHITEBOX=1` | Check recovery state in MODE 0/1 and PE11's terminal forwarding latch in MODE 2 |
 | `+VCD=1` | Write `forgecore_acceptance.vcd` |
 
 ### Compile V2
