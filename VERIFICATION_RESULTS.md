@@ -343,3 +343,12 @@ All positive modes ran with `+FULL_WHITEBOX=1`.
 ### Evidence boundary and limitations
 
 This is an independently executed RTL simulation in GitHub Actions, not physical-hardware verification. Mode 4 checks half-valid input cases; its current implementation does not exhaustively test every possible simultaneous valid/last mismatch pattern. Mode 5 was exercised with 16 tiles and one deterministic seed; this is not exhaustive PRNG coverage. The V2.1 acceptance testbench remains archived separately and was not modified by this V3 run.
+
+
+### V3 negative-test exit-code confirmation
+
+- Follow-up workflow run: [Run #2](https://github.com/GoldEldor/FORGECORE-A1/actions/runs/52393876583).
+- The workflow was tightened to capture and assert each simulator process exit code exactly.
+- `+MODE=0 +FAULT_CLEAR=1`: **exit code 1**.
+- `+MODE=2 +WRONG_GOLDEN=1`: **exit code 1**.
+- Both exact values were observed in the GitHub Actions job log, and the assertion step completed successfully.
