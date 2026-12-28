@@ -1,0 +1,58 @@
+name: FORGECORE-A1 V3 Simulation
+
+on:
+  push:
+    paths:
+      - "rtl/systolic/forgecore_systolic_array_2x2.v"
+      - "testbench/forgecore_final_acceptance_v3_tb.sv"
+      - ".github/workflows/forgecore-v3-simulation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+
+      - name: Compile V3 testbench
+        run: |
+          mkdir -p build
+          iverilog -g2012 -Wall -s forgecore_final_acceptance_tb \
+            -o build/forgecore_v3.vvp \
+            rtl/systolic/forgecore_systolic_array_2x2.v \
+            testbench/forgecore_final_acceptance_v3_tb.sv
+
+      - name: Run positive modes 0 through 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          for mode in 0 1 2 3 4 5; do
+            echo "===== MODE $mode ====="
+            vvp build/forgecore_v3.vvp "+MODE=$mode" +FULL_WHITEBOX=1 +TILES=16 +SEED=12345
+          done
+
+      - name: Confirm negative tests are detected
+        shell: bash
+        run: |
+          set -euo pipefail
+          if vvp build/forgecore_v3.vvp +MODE=0 +FAULT_CLEAR=1; then
+            echo "ERROR: FAULT_CLEAR negative test unexpectedly passed"
+            exit 1
+          else
+            echo "PASS: FAULT_CLEAR negative test was detected"
+          fi
+          if vvp build/forgecore_v3.vvp +MODE=2 +WRONG_GOLDEN=1; then
+            echo "ERROR: WRONG_GOLDEN negative test unexpectedly passed"
+            exit 1
+          else
+            echo "PASS: WRONG_GOLDEN negative test was detected"
+          fi
