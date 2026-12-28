@@ -388,7 +388,6 @@ module forgecore_final_acceptance_tb;
             // The final PE11 forwarding latch legitimately holds the last
             // second-matrix operands after beat 7; do not require a drained zero.
             if (FULL_WHITEBOX) begin
-                checks = checks + 1;
                 if (DUT.PE11.a_out !== 4'd3 ||
                     DUT.PE11.a_valid_out !== 1'b1 ||
                     DUT.PE11.a_last_out  !== 1'b1 ||
