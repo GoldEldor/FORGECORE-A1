@@ -40,19 +40,29 @@ jobs:
             vvp build/forgecore_v3.vvp "+MODE=$mode" +FULL_WHITEBOX=1 +TILES=16 +SEED=12345
           done
 
-      - name: Confirm negative tests are detected
+      - name: Confirm negative tests return exactly exit code 1
         shell: bash
         run: |
           set -euo pipefail
-          if vvp build/forgecore_v3.vvp +MODE=0 +FAULT_CLEAR=1; then
-            echo "ERROR: FAULT_CLEAR negative test unexpectedly passed"
+
+          set +e
+          vvp build/forgecore_v3.vvp +MODE=0 +FAULT_CLEAR=1
+          fault_rc=$?
+          set -e
+          echo "FAULT_CLEAR rc=$fault_rc"
+          if [ "$fault_rc" -ne 1 ]; then
+            echo "ERROR: expected FAULT_CLEAR to return 1, got $fault_rc"
             exit 1
-          else
-            echo "PASS: FAULT_CLEAR negative test was detected"
           fi
-          if vvp build/forgecore_v3.vvp +MODE=2 +WRONG_GOLDEN=1; then
-            echo "ERROR: WRONG_GOLDEN negative test unexpectedly passed"
+
+          set +e
+          vvp build/forgecore_v3.vvp +MODE=2 +WRONG_GOLDEN=1
+          golden_rc=$?
+          set -e
+          echo "WRONG_GOLDEN rc=$golden_rc"
+          if [ "$golden_rc" -ne 1 ]; then
+            echo "ERROR: expected WRONG_GOLDEN to return 1, got $golden_rc"
             exit 1
-          else
-            echo "PASS: WRONG_GOLDEN negative test was detected"
           fi
+
+          echo "PASS: both negative tests returned exactly exit code 1"
