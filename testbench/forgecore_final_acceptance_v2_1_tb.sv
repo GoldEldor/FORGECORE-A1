@@ -1,4 +1,4 @@
-\`timescale 1ns/1ps
+`timescale 1ns/1ps
 
 // FORGECORE-A1_FINAL_ACCEPTANCE_V2_1
 // Hardened single-root, plusarg-driven self-checking acceptance harness.
