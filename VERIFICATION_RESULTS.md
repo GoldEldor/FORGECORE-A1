@@ -290,3 +290,23 @@ A8.1's reported simulation result and its exact supplied testbench are now docum
 - The user supplied the EDA Playground output on 2026-12-28 at 10:26:16 UTC. It reported `Errors: 0` and `RESET RECOVERY TEST PASSED`.
 - **Evidence boundary:** This is a user-reported simulation result, not an independent rerun or physical-hardware test. The archived RTL and testbench are the supplied versions used for this run.
 - Full captured output: `verification/a4_reset_recovery_verification.md`.
+
+## A4.1 — 2×2 Systolic Array Four-Case Matrix Verification
+
+- Test name: `FORGECORE-A1 2×2 Systolic Array — Four-Case Matrix Multiplication Verification (v1.0)`
+- Simulator: Icarus Verilog (EDA Playground)
+- Compile options: `-Wall -g2012`
+- Cases: 4
+- Errors: 0
+- Result: **PASS — user-reported simulation output**
+- Coverage: standard matrix multiplication, zero matrix, diagonal multiplication, and mixed-value multiplication.
+- Expected outputs:
+  - Case 1: A = [[1, 2], [3, 4]], B = [[5, 6], [7, 8]], C = [[19, 22], [43, 50]].
+  - Case 2: zero-valued inputs, all outputs zero.
+  - Case 3: diagonal inputs with 15-valued diagonal elements, C = [[225, 0], [0, 225]].
+  - Case 4: A = [[2, 9], [7, 3]], B = [[4, 11], [6, 5]], C = [[62, 67], [46, 92]].
+- The user reported `Test cases executed: 4`, `Total errors: 0`, and `ALL TESTS PASSED` in EDA Playground.
+- **Evidence boundary:** User-reported simulation only; not an independent rerun or physical-hardware test.
+- **Source limitation:** The exact historical testbench source was not available during this archive update. A reconstructed testbench had been discussed, so the repository does not claim to contain the exact original testbench.
+- Full record: `verification/a4_four_case_matrix_verification.md`.
+
