@@ -1,0 +1,431 @@
+
+`timescale 1ns/1ps
+
+// FORGECORE-A1 R5 — Exhaustive PE paired-valid/last handshake verification.
+// Standalone white-box PE testbench. Does not modify V2.1 or V3.
+//
+// Key rules derived from actual RTL:
+//   - accumulator is INTERNAL: checked as DUT.accumulator, NOT a port.
+//   - rst/clear clear accumulator, result, result_valid and forwarding regs.
+//   - forwarding regs copy a_in/b_in + valid + last every clock.
+//   - accumulate only when a_valid_in && b_valid_in.
+//   - completion only when a_valid_in && b_valid_in && a_last_in && b_last_in.
+//   - on completion: result = acc + a*b, result_valid=1, acc -> 0.
+//   - otherwise result_valid=0 and registered result holds.
+
+module forgecore_pe_handshake_r5_tb;
+
+    reg         clk   = 1'b0;
+    reg         rst   = 1'b1;
+    reg         clear = 1'b0;
+
+    reg  [3:0]  a_in;
+    reg         a_valid_in;
+    reg         a_last_in;
+
+    reg  [3:0]  b_in;
+    reg         b_valid_in;
+    reg         b_last_in;
+
+    wire [15:0] result;
+    wire        result_valid;
+
+    wire [3:0]  a_out;
+    wire        a_valid_out;
+    wire        a_last_out;
+
+    wire [3:0]  b_out;
+    wire        b_valid_out;
+    wire        b_last_out;
+
+    wire [11:0] fwd_vec = {
+        a_out, a_valid_out, a_last_out,
+        b_out, b_valid_out, b_last_out
+    };
+
+    integer errors;
+    integer checks;
+    integer cycles;
+    integer case_id;
+    integer seq_id;
+    integer ia, ib, ial, ibl, g;
+    reg av, bv, al, bl;
+
+    // Reference-model state
+    reg [15:0] ref_acc;
+    reg [15:0] ref_result;
+    reg        ref_result_valid;
+    reg [11:0] ref_fwd_vec;
+
+    always #5 clk = ~clk;
+
+    // If your PE definition is in a separate file, add that file to iverilog.
+    forgecore_systolic_pe DUT (
+        .clk(clk),
+        .rst(rst),
+        .clear(clear),
+
+        .a_in(a_in),
+        .a_valid_in(a_valid_in),
+        .a_last_in(a_last_in),
+
+        .b_in(b_in),
+        .b_valid_in(b_valid_in),
+        .b_last_in(b_last_in),
+
+        .result(result),
+        .result_valid(result_valid),
+
+        .a_out(a_out),
+        .a_valid_out(a_valid_out),
+        .a_last_out(a_last_out),
+
+        .b_out(b_out),
+        .b_valid_out(b_valid_out),
+        .b_last_out(b_last_out)
+    );
+
+    task drive_idle;
+        begin
+            a_in         = 4'd0;
+            a_valid_in   = 1'b0;
+            a_last_in    = 1'b0;
+            b_in         = 4'd0;
+            b_valid_in   = 1'b0;
+            b_last_in    = 1'b0;
+        end
+    endtask
+
+    task check_no_xz16;
+        input [8 * 32-1:0] name;
+        input [15:0]     vec;
+        begin
+            checks = checks + 1;
+            if (^vec === 1'bx) begin
+                $display("ERROR [@%0t cyc=%0d]: %0s has X/Z bits (%h)",
+                         $time, cycles, name, vec);
+                errors = errors + 1;
+            end
+        end
+    endtask
+
+    task check_no_xz_fwd;
+        input [11:0] vec;
+        begin
+            checks = checks + 1;
+            if (^vec === 1'bx) begin
+                $display("ERROR [@%0t cyc=%0d]: forwarding has X/Z bits (%h)",
+                         $time, cycles, vec);
+                errors = errors + 1;
+            end
+        end
+    endtask
+
+    task check_no_xz_scalar;
+        input [8 * 32-1:0] name;
+        input            v;
+        begin
+            checks = checks + 1;
+            if (v !== 1'b0 && v !== 1'b1) begin
+                $display("ERROR [@%0t cyc=%0d]: %0s is unknown (%b)",
+                         $time, cycles, name, v);
+                errors = errors + 1;
+            end
+        end
+    endtask
+
+    // Assumes inputs/controls are stable before the posedge.
+    // Computes ref next-state from stable pre-edge inputs, steps clock,
+    // then compares after nonblocking assignments settle (#1).
+    task apply_and_step;
+        input [3:0]      a, b;
+        input            av_i, bv_i, al_i, bl_i;
+        input            cr, cc;
+        input [8 * 48-1:0] tag;
+
+        reg [15:0] n_acc, n_result, prod, sum;
+        reg        n_result_valid;
+        reg [11:0] n_fwd_vec;
+        reg        both_v, completion;
+        begin
+            rst          = cr;
+            clear        = cc;
+            a_in         = a;
+            a_valid_in   = av_i;
+            a_last_in    = al_i;
+            b_in         = b;
+            b_valid_in   = bv_i;
+            b_last_in    = bl_i;
+
+            both_v     = av_i && bv_i;
+            completion = both_v && al_i && bl_i;
+            prod       = ({12'd0, a} * {12'd0, b});
+
+            if (rst) begin
+                n_acc          = 16'd0;
+                n_result       = 16'd0;
+                n_result_valid = 1'b0;
+                n_fwd_vec      = 12'd0;
+            end else if (clear) begin
+                n_acc          = 16'd0;
+                n_result       = 16'd0;
+                n_result_valid = 1'b0;
+                n_fwd_vec      = 12'd0;
+            end else begin
+                if (both_v) begin
+                    sum = ref_acc + prod;
+                    if (completion) begin
+                        n_acc          = 16'd0;
+                        n_result       = sum;
+                        n_result_valid = 1'b1;
+                    end else begin
+                        n_acc          = sum;
+                        n_result       = ref_result;   // hold
+                        n_result_valid = 1'b0;
+                    end
+                end else begin
+                    n_acc          = ref_acc;          // hold
+                    n_result       = ref_result;       // hold
+                    n_result_valid = 1'b0;
+                end
+
+                n_fwd_vec = {a, av_i, al_i, b, bv_i, bl_i};
+            end
+
+            @(posedge clk);
+            cycles = cycles + 1;
+            #1;
+
+            ref_acc          = n_acc;
+            ref_result       = n_result;
+            ref_result_valid = n_result_valid;
+            ref_fwd_vec      = n_fwd_vec;
+
+            check_no_xz16("accumulator", DUT.accumulator);
+            check_no_xz16("result", result);
+            check_no_xz_scalar("result_valid", result_valid);
+            check_no_xz_fwd(fwd_vec);
+
+            checks = checks + 1;
+            if (DUT.accumulator !== ref_acc) begin
+                $display("ERROR [@%0t cyc=%0d %0s]: acc got %0d, exp %0d",
+                         $time, cycles, tag, DUT.accumulator, ref_acc);
+                errors = errors + 1;
+            end
+
+            checks = checks + 1;
+            if (result_valid !== ref_result_valid) begin
+                $display("ERROR [@%0t cyc=%0d %0s]: result_valid got %b, exp %b",
+                         $time, cycles, tag, result_valid, ref_result_valid);
+                errors = errors + 1;
+            end
+
+            checks = checks + 1;
+            if (result !== ref_result) begin
+                $display("ERROR [@%0t cyc=%0d %0s]: result got %0d, exp %0d",
+                         $time, cycles, tag, result, ref_result);
+                errors = errors + 1;
+            end
+
+            checks = checks + 1;
+            if (fwd_vec !== ref_fwd_vec) begin
+                $display("ERROR [@%0t cyc=%0d %0s]: fwd got %h, exp %h",
+                         $time, cycles, tag, fwd_vec, ref_fwd_vec);
+                errors = errors + 1;
+            end
+        end
+    endtask
+
+    // Always runs one reset posedge, then deasserts at negedge.
+    task reset_pe_clean;
+        input [8 * 48-1:0] tag;
+        begin
+            @(negedge clk);
+            drive_idle();
+            apply_and_step(4'd0, 4'd0, 1'b0, 1'b0, 1'b0, 1'b0,
+                           1'b1, 1'b0, tag);
+            @(negedge clk);
+            rst = 1'b0;
+            clear = 1'b0;
+            drive_idle();
+        end
+    endtask
+
+    // One directed/sequence beat at the next negedge.
+    task beat;
+        input [3:0]      a, b;
+        input            av_i, bv_i, al_i, bl_i;
+        input            cr, cc;
+        input [8 * 48-1:0] tag;
+        begin
+            @(negedge clk);
+            apply_and_step(a, b, av_i, bv_i, al_i, bl_i, cr, cc, tag);
+        end
+    endtask
+
+    function [3:0] op_a;
+        input integer idx;
+        begin
+            case (idx)
+                0: op_a = 4'd5;
+                1: op_a = 4'd15;
+                2: op_a = 4'd0;
+                default: op_a = 4'd15;
+            endcase
+        end
+    endfunction
+
+    function [3:0] op_b;
+        input integer idx;
+        begin
+            case (idx)
+                0: op_b = 4'd7;
+                1: op_b = 4'd1;
+                2: op_b = 4'd15;
+                default: op_b = 4'd15;
+            endcase
+        end
+    endfunction
+
+    // R5-A: 16 control combos x 4 operand pairs = 64 independent cases.
+    task run_r5a_exhaustive_control_matrix;
+        begin
+            $display("R5-A: 16 CONTROL COMBOS x 4 OPERAND PAIRS");
+
+            for (ia = 0; ia <= 1; ia = ia + 1) begin
+                for (ib = 0; ib <= 1; ib = ib + 1) begin
+                    for (ial = 0; ial <= 1; ial = ial + 1) begin
+                        for (ibl = 0; ibl <= 1; ibl = ibl + 1) begin
+                            for (g = 0; g < 4; g = g + 1) begin
+                                av = (ia != 0);
+                                bv = (ib != 0);
+                                al = (ial != 0);
+                                bl = (ibl != 0);
+
+                                case_id = case_id + 1;
+                                reset_pe_clean("R5-A reset");
+                                beat(op_a(g), op_b(g), av, bv, al, bl,
+                                     1'b0, 1'b0, "R5-A directed");
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    endtask
+
+    // R5-B/C: stateful accumulation, invalid holds, retention, clear/reset,
+    // invalid+last forwarding, max-boundary chain.
+    task run_r5bc_sequences;
+        begin
+            $display("R5-B/C: STATEFUL ACCUMULATION + RETENTION + CONTROL");
+
+            // Seq 1: 4-beat accumulate from R5 spec -> 2 * 3 + 4 * 5 + 6 * 7 + 8 * 2 = 84
+            seq_id = 1;
+            reset_pe_clean("S1 reset");
+            beat(4'd2, 4'd3, 1'b1, 1'b1, 1'b0, 1'b0, 1'b0, 1'b0, "S1 b1");
+            beat(4'd4, 4'd5, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, 1'b0, "S1 b2");
+            beat(4'd6, 4'd7, 1'b1, 1'b1, 1'b0, 1'b1, 1'b0, 1'b0, "S1 b3");
+            beat(4'd8, 4'd2, 1'b1, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, "S1 b4");
+            beat(4'd0, 4'd0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, "S1 hold");
+
+            // Seq 2: invalid pause between valid beats -> 3 * 4 + 5 * 6 = 42
+            seq_id = 2;
+            reset_pe_clean("S2 reset");
+            beat(4'd3, 4'd4, 1'b1, 1'b1, 1'b0, 1'b0, 1'b0, 1'b0, "S2 b1");
+            beat(4'd0, 4'd0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, "S2 pause");
+            beat(4'd5, 4'd6, 1'b1, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, "S2 done");
+
+            // Seq 3: half-valid last-high cycles must NOT accumulate
+            seq_id = 3;
+            reset_pe_clean("S3 reset");
+            beat(4'd9, 4'd9, 1'b1, 1'b0, 1'b1, 1'b1, 1'b0, 1'b0, "S3 av only");
+            beat(4'd9, 4'd9, 1'b0, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, "S3 bv only");
+            beat(4'd2, 4'd7, 1'b1, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, "S3 done");
+
+            // Seq 4: both invalid but last high -> forwarding only
+            seq_id = 4;
+            reset_pe_clean("S4 reset");
+            beat(4'd4, 4'd4, 1'b0, 1'b0, 1'b1, 1'b1, 1'b0, 1'b0, "S4 idle last");
+            beat(4'd3, 4'd5, 1'b1, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, "S4 done");
+
+            // Seq 5: completion clears acc; next stream starts from 0; result holds
+            seq_id = 5;
+            reset_pe_clean("S5 reset");
+            beat(4'd1, 4'd1, 1'b1, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, "S5 c1");
+            beat(4'd4, 4'd4, 1'b1, 1'b1, 1'b0, 1'b0, 1'b0, 1'b0, "S5 c2 b1");
+            beat(4'd5, 4'd5, 1'b1, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, "S5 c2 b2");
+            beat(4'd0, 4'd0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, "S5 hold");
+
+            // Seq 6: clear mid-accumulation -> 36 wiped, then 2 * 3 = 6
+            seq_id = 6;
+            reset_pe_clean("S6 reset");
+            beat(4'd6, 4'd6, 1'b1, 1'b1, 1'b0, 1'b0, 1'b0, 1'b0, "S6 dirty");
+            beat(4'd0, 4'd0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b1, "S6 clear");
+            beat(4'd2, 4'd3, 1'b1, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, "S6 fresh");
+
+            // Seq 7: reset mid-accumulation -> 49 wiped, then 3 * 3 = 9
+            seq_id = 7;
+            reset_pe_clean("S7 reset");
+            beat(4'd7, 4'd7, 1'b1, 1'b1, 1'b0, 1'b0, 1'b0, 1'b0, "S7 dirty");
+            beat(4'd0, 4'd0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0, "S7 rst");
+            beat(4'd3, 4'd3, 1'b1, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, "S7 fresh");
+
+            // Seq 8: max 4-bit chain -> 4 * 225 = 900, then result holds
+            seq_id = 8;
+            reset_pe_clean("S8 reset");
+            beat(4'd15, 4'd15, 1'b1, 1'b1, 1'b0, 1'b0, 1'b0, 1'b0, "S8 b1");
+            beat(4'd15, 4'd15, 1'b1, 1'b1, 1'b0, 1'b1, 1'b0, 1'b0, "S8 b2");
+            beat(4'd15, 4'd15, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, 1'b0, "S8 b3");
+            beat(4'd15, 4'd15, 1'b1, 1'b1, 1'b1, 1'b1, 1'b0, 1'b0, "S8 b4");
+            beat(4'd0,  4'd0,  1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, "S8 hold");
+        end
+    endtask
+
+    initial begin
+        errors  = 0;
+        checks  = 0;
+        cycles  = 0;
+        case_id = 0;
+        seq_id  = 0;
+
+        ref_acc          = 16'd0;
+        ref_result       = 16'd0;
+        ref_result_valid = 1'b0;
+        ref_fwd_vec      = 12'd0;
+
+        clk   = 1'b0;
+        rst   = 1'b1;
+        clear = 1'b0;
+        drive_idle();
+
+        $display("FORGECORE-A1 R5 PE HANDSHAKE VERIFICATION");
+        $display("White-box: DUT.accumulator (internal, not a port)");
+
+        apply_and_step(4'd0, 4'd0, 1'b0, 1'b0, 1'b0, 1'b0,
+                       1'b1, 1'b0, "initial reset");
+
+        @(negedge clk);
+        rst = 1'b0;
+        apply_and_step(4'd0, 4'd0, 1'b0, 1'b0, 1'b0, 1'b0,
+                       1'b0, 1'b0, "deassert reset");
+
+        run_r5a_exhaustive_control_matrix();
+        run_r5bc_sequences();
+
+        $display("");
+        $display("============================================");
+        $display("FORGECORE-A1 R5 REPORT");
+        $display("============================================");
+        $display("Directed cases: %0d | Seq groups: %0d | Cycles: %0d | Checks: %0d | Errors: %0d",
+                 case_id, seq_id, cycles, checks, errors);
+
+        if (errors != 0)
+            $fatal(1, "FORGECORE-A1 R5 FAILED (%0d errors)", errors);
+
+        $display("FORGECORE-A1 R5 PASSED");
+        $finish;
+    end
+
+endmodule
+
