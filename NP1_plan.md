@@ -1,10 +1,10 @@
-# NP1 — New Chip 1
+# NP1 — Neural processor unit of feelings 
 
 **Project status:** Experimental research plan; implementation has not yet been completed.  
 **Budget target:** £0, using free and open-source tools where available.  
 **License:** MIT (subject to the repository's license).
 
-NP1 (New Chip 1) is an experimental computational architecture for studying persistent internal computational states, memory, information integration, self-modelling, and emotion-related control signals. It combines software and hardware-description-language experiments. It is not currently a fabricated physical chip, and this plan does not assume that the system is conscious or has subjective experiences.
+NP1 (Neural processor unit of feelings) is an experimental computational architecture for studying persistent internal computational states, memory, information integration, self-modelling, and emotion-related control signals. It combines software and hardware-description-language experiments. It is not currently a fabricated physical chip, and this plan does not assume that the system is conscious or has subjective experiences.
 
 > **Scientific boundary:** NP1 can model and measure emotion-related computational states. Whether any artificial system could have subjective experience remains an open scientific question. NP1 must not be described as genuinely feeling or being conscious without evidence that supports such a claim.
 
